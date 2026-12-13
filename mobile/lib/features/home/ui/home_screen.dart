@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -194,13 +194,17 @@ class _SummaryTiles extends ConsumerWidget {
           else
             _Tile(value: m.upcomingEvents, label: s.eventsRegistered, onTap: () => context.push('/events/mine')),
         ];
-        return Row(
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: Space.sm),
-              Expanded(child: tiles[i]),
+        // Equal heights even when one label wraps to two lines.
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: Space.sm),
+                Expanded(child: tiles[i]),
+              ],
             ],
-          ],
+          ),
         );
       },
     );

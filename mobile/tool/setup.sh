@@ -5,14 +5,14 @@
 #   cd mobile
 #   bash tool/setup.sh
 #
-# Requires Flutter 3.24 or newer on PATH, and perl (present on macOS and
+# Requires Flutter 3.47 or newer on PATH, and perl (present on macOS and
 # most Linux distributions).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 if ! command -v flutter >/dev/null 2>&1; then
-  echo "Flutter is not on PATH. Install Flutter 3.24 or newer, then run this script again." >&2
+  echo "Flutter is not on PATH. Install Flutter 3.47 or newer, then run this script again." >&2
   exit 1
 fi
 

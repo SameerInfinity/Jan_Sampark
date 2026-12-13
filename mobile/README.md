@@ -9,7 +9,7 @@ and download certificates. Every screen is in English, हिंदी and म�
 
 ## Requirements
 
-- Flutter **3.24 or newer** (Dart 3.5+). Check with `flutter --version`.
+- Flutter **3.47 or newer** (tested on 3.50.3 stable). Check with `flutter --version`. Material and Cupertino come from the `material_ui` and `cupertino_ui` packages, as Flutter 3.47+ recommends.
 - Android Studio with an Android SDK and an emulator, or an Android phone with USB debugging.
 - Xcode 15+ for iOS (macOS only).
 - The backend running locally. See the [root README](../README.md): `docker compose up -d`, then
@@ -17,8 +17,14 @@ and download certificates. Every screen is in English, हिंदी and म�
 
 ## First-time setup
 
-The repository holds only the Dart code and configuration. The `android/` and `ios/` folders are generated
-by Flutter and then patched by a setup script:
+The `android/` and `ios/` folders are committed, already patched for this app, so after cloning you only need:
+
+```bash
+cd mobile
+flutter pub get
+```
+
+If you delete the platform folders, or want to regenerate them with a newer Flutter template, run the setup script:
 
 ```powershell
 # Windows

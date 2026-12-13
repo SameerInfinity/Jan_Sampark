@@ -37,11 +37,15 @@ String _apply(String pattern, DateTime? dt, AppLang lang, {bool shift = true}) {
 /// 13 Dec 2026
 String fmtDate(DateTime? dt, AppLang lang) => _apply('d MMM y', dt, lang);
 
+/// AM/PM written out: the Marathi locale data abbreviates it to a single letter,
+/// and AM/PM is what Indian government apps use in every language.
+String _meridiem(DateTime? dt) => dt == null ? '' : (toIst(dt).hour < 12 ? ' AM' : ' PM');
+
 /// 13 Dec 2026, 4:30 PM
-String fmtDateTime(DateTime? dt, AppLang lang) => _apply('d MMM y, h:mm a', dt, lang);
+String fmtDateTime(DateTime? dt, AppLang lang) => dt == null ? '' : _apply('d MMM y, h:mm', dt, lang) + _meridiem(dt);
 
 /// 4:30 PM
-String fmtTime(DateTime? dt, AppLang lang) => _apply('h:mm a', dt, lang);
+String fmtTime(DateTime? dt, AppLang lang) => dt == null ? '' : _apply('h:mm', dt, lang) + _meridiem(dt);
 
 /// Sunday, 13 December
 String fmtLongDay(DateTime? dt, AppLang lang) => _apply('EEEE, d MMMM', dt, lang);

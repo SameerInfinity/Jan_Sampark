@@ -366,6 +366,15 @@ async function main() {
     let t = createdAt.getTime();
     const step = (hours: number) => {
       t += Math.max(0.05, hours * scale) * HOUR;
+      // Office work happens in office hours: move a night-time step to the next
+      // morning (10:00–12:59 IST), unless that would run past the present.
+      const ist = new Date(t + 330 * 60000);
+      const h = ist.getUTCHours();
+      if (h < 10 || h >= 18) {
+        const morning = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + (h >= 18 ? 1 : 0), int(10, 12), int(0, 59)));
+        const next = morning.getTime() - 330 * 60000;
+        if (next < NOW.getTime() - 30 * 60000) t = next;
+      }
       return new Date(t);
     };
     let resolvedAt: Date | null = null;

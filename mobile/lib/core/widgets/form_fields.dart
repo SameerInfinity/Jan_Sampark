@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../theme/tokens.dart';
@@ -25,10 +25,18 @@ InputDecoration fieldDecoration(
     hintText: hint,
     errorText: error,
     errorMaxLines: 3,
-    prefixIcon: prefixIcon,
+    // A text prefix (e.g. "+91") is drawn as a leading label so it is visible
+    // before the field is focused; InputDecoration.prefixText only shows on focus.
+    prefixIcon: prefixIcon ??
+        (prefixText == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(left: 14, right: 6),
+                child: Text(prefixText.trim(), style: theme.bodyLarge?.copyWith(color: AppColors.text2)),
+              )),
+    prefixIconConstraints:
+        prefixIcon == null && prefixText != null ? const BoxConstraints(minWidth: 0, minHeight: 0) : null,
     suffixIcon: suffixIcon,
-    prefixText: prefixText,
-    prefixStyle: theme.bodyLarge?.copyWith(color: AppColors.text2),
     counterText: counterText,
     hintStyle: theme.bodyLarge?.copyWith(color: AppColors.text3),
     errorStyle: theme.bodySmall?.copyWith(color: AppColors.danger),

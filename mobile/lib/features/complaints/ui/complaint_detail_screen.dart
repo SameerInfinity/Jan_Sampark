@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -282,11 +282,11 @@ class _FeedbackFormState extends ConsumerState<_FeedbackForm> {
 }
 
 class _Stars extends StatelessWidget {
-  const _Stars({required this.value, required this.onChanged, this.size = 32});
+  const _Stars({required this.value, required this.onChanged});
 
   final int value;
   final ValueChanged<int>? onChanged;
-  final double size;
+  static const double size = 32;
 
   @override
   Widget build(BuildContext context) {

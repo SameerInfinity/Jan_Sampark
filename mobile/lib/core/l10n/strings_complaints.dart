@@ -114,9 +114,17 @@ extension ComplaintStrings on S {
           'कार्यवाहीसाठी अधिकाऱ्याकडे सोपवली.',
         )
       : _p(
-          'Assigned to the $department department for action.',
-          'कार्रवाई के लिए $department विभाग को सौंपी गई।',
-          'कार्यवाहीसाठी $department विभागाकडे सोपवली.',
+          // Department names often already contain the word ("Public Works Department",
+          // "सार्वजनिक बांधकाम विभाग"); never say it twice.
+          RegExp(r'\bdepartment\b', caseSensitive: false).hasMatch(department)
+              ? 'Assigned to the $department for action.'
+              : 'Assigned to the $department department for action.',
+          department.endsWith('विभाग')
+              ? 'कार्रवाई के लिए $department को सौंपी गई।'
+              : 'कार्रवाई के लिए $department विभाग को सौंपी गई।',
+          department.endsWith('विभाग')
+              ? 'कार्यवाहीसाठी $departmentाकडे सोपवली.'
+              : 'कार्यवाहीसाठी $department विभागाकडे सोपवली.',
         );
   String timelineType(String type) => switch (type) {
         'CREATED' => _p('Submitted', 'दर्ज', 'नोंदवली'),

@@ -72,7 +72,7 @@ class PushService {
 
   /// Registers this device for the user and subscribes to the broadcast
   /// topics the server publishes to (see backend `push.service.ts` and the
-  /// announcement audiences): all, citizens, students, locality_<id>.
+  /// announcement audiences): all, citizens, students, `locality_<id>`.
   Future<void> register(AppUser user) async {
     if (!_firebaseReady) return;
     try {

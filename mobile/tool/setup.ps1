@@ -4,14 +4,14 @@
 #   cd mobile
 #   powershell -ExecutionPolicy Bypass -File tool/setup.ps1
 #
-# Requires Flutter 3.24 or newer on PATH.
+# Requires Flutter 3.47 or newer on PATH.
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
-  throw 'Flutter is not on PATH. Install Flutter 3.24 or newer, then run this script again.'
+  throw 'Flutter is not on PATH. Install Flutter 3.47 or newer, then run this script again.'
 }
 
 Write-Host '==> flutter create (adds android/ and ios/, keeps existing files)'

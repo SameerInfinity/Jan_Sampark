@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Complaint categories carry lucide icon names (set by the office in the
 /// dashboard). The app maps them to Material outlined icons.
