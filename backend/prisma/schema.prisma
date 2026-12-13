@@ -1,0 +1,828 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Jan Sampark — MLA Public Connect & Student Internship Management
+// Database schema (PostgreSQL)
+// Developed by NKSKILLEDGE Private Limited
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enumerations ────────────────────────────────────────────────────────────
+
+/// CITIZEN and STUDENT are public (mobile app) users. STAFF and ADMIN use the dashboard.
+/// ADMIN represents the MLA / Super Administrator and implicitly holds every permission.
+enum Role {
+  CITIZEN
+  STUDENT
+  STAFF
+  ADMIN
+}
+
+enum Language {
+  EN
+  HI
+  MR
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNDISCLOSED
+}
+
+enum LocalityType {
+  VILLAGE
+  WARD
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintEventType {
+  CREATED
+  STATUS_CHANGED
+  ASSIGNED
+  NOTE
+  PRIORITY_CHANGED
+  CATEGORY_CHANGED
+  FEEDBACK
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum FilePurpose {
+  COMPLAINT_ATTACHMENT
+  RESUME
+  CERTIFICATE
+  PUBLIC_ASSET
+}
+
+enum InternshipStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum WorkMode {
+  ONSITE
+  REMOTE
+  HYBRID
+}
+
+/// WITHDRAWN is an addition to the six statuses in the specification, used when
+/// a student cancels their own application before a decision is made.
+enum ApplicationStatus {
+  APPLIED
+  UNDER_REVIEW
+  SHORTLISTED
+  SELECTED
+  REJECTED
+  COMPLETED
+  WITHDRAWN
+}
+
+/// A placement exists only after an application is SELECTED. It separates a
+/// selection decision from a confirmed placement the student has accepted.
+enum PlacementStatus {
+  OFFERED
+  CONFIRMED
+  DECLINED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+/// Editorial workflow shared by schemes and announcements.
+enum ContentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AnnouncementType {
+  GENERAL
+  MEETING
+  EVENT
+  GRIEVANCE_UPDATE
+  INTERNSHIP
+  DEVELOPMENT
+  PUBLIC_SERVICE
+  NOTICE
+}
+
+enum Audience {
+  ALL
+  CITIZENS
+  STUDENTS
+  LOCALITY
+}
+
+enum SchemeLevel {
+  CENTRAL
+  STATE
+  LOCAL
+}
+
+enum AppointmentReason {
+  GRIEVANCE_FOLLOW_UP
+  PERSONAL_MEETING
+  DELEGATION
+  INVITATION
+  DOCUMENT_SUPPORT
+  OTHER
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  RESCHEDULED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum EventType {
+  PUBLIC_MEETING
+  JANATA_DARBAR
+  HEALTH_CAMP
+  WORKSHOP
+  PROGRAM
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CANCELLED
+  ATTENDED
+}
+
+enum NotificationType {
+  COMPLAINT_UPDATE
+  APPLICATION_UPDATE
+  APPOINTMENT_UPDATE
+  EVENT_UPDATE
+  ANNOUNCEMENT
+  SYSTEM
+}
+
+enum Platform {
+  ANDROID
+  IOS
+  WEB
+}
+
+// ─── Identity & access ───────────────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  role              Role
+  name              String
+  /// E.164 without "+" for Indian numbers, e.g. 919876543210. Public users sign in with it.
+  phone             String?   @unique
+  /// Staff and administrators sign in with email + password.
+  email             String?   @unique
+  passwordHash      String?
+  language          Language  @default(EN)
+  isActive          Boolean   @default(true)
+  /// Fine-grained permissions for STAFF. ADMIN implicitly has all of them.
+  permissions       String[]  @default([])
+  designation       String?
+  departmentId      String?   @db.Uuid
+  phoneVerifiedAt   DateTime?
+  consentVersion    String?
+  consentAcceptedAt DateTime?
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  /// Set when a user deletes their account; personal data is anonymised at the same time.
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  department            Department?             @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  citizenProfile        CitizenProfile?
+  studentProfile        StudentProfile?
+  complaints            Complaint[]             @relation("ComplaintCitizen")
+  assignedComplaints    Complaint[]             @relation("ComplaintAssignee")
+  complaintEvents       ComplaintEvent[]
+  files                 StoredFile[]
+  refreshTokens         RefreshToken[]
+  deviceTokens          DeviceToken[]
+  notifications         Notification[]
+  internshipsCreated    Internship[]            @relation("InternshipCreatedBy")
+  applications          InternshipApplication[] @relation("ApplicationStudent")
+  applicationsReviewed  InternshipApplication[] @relation("ApplicationReviewer")
+  applicationEvents     ApplicationEvent[]
+  certificatesIssued    Certificate[]           @relation("CertificateIssuedBy")
+  schemesCreated        Scheme[]                @relation("SchemeCreatedBy")
+  schemesVerified       Scheme[]                @relation("SchemeVerifiedBy")
+  announcementsCreated  Announcement[]          @relation("AnnouncementCreatedBy")
+  announcementsApproved Announcement[]          @relation("AnnouncementApprovedBy")
+  eventsCreated         Event[]                 @relation("EventCreatedBy")
+  eventRegistrations    EventRegistration[]
+  appointments          Appointment[]           @relation("AppointmentCitizen")
+  appointmentsHandled   Appointment[]           @relation("AppointmentHandler")
+  auditLogs             AuditLog[]
+
+  @@index([role, isActive])
+  @@index([createdAt])
+}
+
+model CitizenProfile {
+  userId         String    @id @db.Uuid
+  localityId     String    @db.Uuid
+  address        String
+  pincode        String?
+  gender         Gender?
+  dateOfBirth    DateTime? @db.Date
+  alternatePhone String?
+  updatedAt      DateTime  @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locality Locality @relation(fields: [localityId], references: [id])
+
+  @@index([localityId])
+}
+
+model StudentProfile {
+  userId          String   @id @db.Uuid
+  email           String
+  institution     String
+  course          String
+  qualification   String
+  yearOfStudy     Int
+  graduationYear  Int?
+  technicalSkills String[] @default([])
+  softSkills      String[] @default([])
+  interests       String[] @default([])
+  bio             String?
+  linkedinUrl     String?
+  portfolioUrl    String?
+  resumeFileId    String?  @db.Uuid
+  updatedAt       DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resumeFile StoredFile? @relation("StudentResume", fields: [resumeFileId], references: [id], onDelete: SetNull)
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @db.Uuid
+  /// SHA-256 of the opaque token. The raw token is never stored.
+  tokenHash  String    @unique
+  /// Tokens issued through rotation share a family; reuse of a revoked token revokes the family.
+  familyId   String    @db.Uuid
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model OtpChallenge {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  phone      String
+  /// HMAC-SHA256 of the code with a server-side pepper.
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  ip         String?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @db.Uuid
+  token      String   @unique
+  platform   Platform
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─── Geography & organisation ────────────────────────────────────────────────
+
+model Constituency {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique
+  name      String
+  nameHi    String?
+  nameMr    String?
+  district  String
+  state     String   @default("Maharashtra")
+  createdAt DateTime @default(now())
+
+  localities Locality[]
+}
+
+/// A village (rural) or a municipal ward (urban) inside a constituency.
+model Locality {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  constituencyId String       @db.Uuid
+  type           LocalityType
+  name           String
+  nameHi         String?
+  nameMr         String?
+  code           String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  constituency  Constituency     @relation(fields: [constituencyId], references: [id])
+  citizens      CitizenProfile[]
+  complaints    Complaint[]
+  events        Event[]
+  announcements Announcement[]
+
+  @@unique([constituencyId, type, name])
+  @@index([constituencyId, type])
+}
+
+model Department {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  name         String   @unique
+  nameHi       String?
+  nameMr       String?
+  contactName  String?
+  contactPhone String?
+  email        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  staff      User[]
+  categories ComplaintCategory[]
+  complaints Complaint[]
+}
+
+// ─── Grievances ──────────────────────────────────────────────────────────────
+
+model ComplaintCategory {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  slug                String   @unique
+  name                String
+  nameHi              String?
+  nameMr              String?
+  description         String?
+  /// Icon key understood by the clients (Lucide / Material symbol name).
+  icon                String?
+  /// Target number of days to resolve; drives the due date and overdue reports.
+  slaDays             Int      @default(7)
+  defaultDepartmentId String?  @db.Uuid
+  isActive            Boolean  @default(true)
+  sortOrder           Int      @default(0)
+  createdAt           DateTime @default(now())
+
+  defaultDepartment Department? @relation(fields: [defaultDepartmentId], references: [id], onDelete: SetNull)
+  complaints        Complaint[]
+}
+
+model Complaint {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  /// Human-readable docket number, e.g. GRV-2026-000421.
+  trackingId      String          @unique
+  citizenId       String          @db.Uuid
+  categoryId      String          @db.Uuid
+  localityId      String          @db.Uuid
+  title           String
+  description     String
+  address         String?
+  landmark        String?
+  latitude        Float?
+  longitude       Float?
+  status          ComplaintStatus @default(SUBMITTED)
+  priority        Priority        @default(MEDIUM)
+  assignedToId    String?         @db.Uuid
+  departmentId    String?         @db.Uuid
+  dueAt           DateTime?
+  resolutionNote  String?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  citizenRating   Int?
+  citizenFeedback String?
+  feedbackAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  citizen      User                  @relation("ComplaintCitizen", fields: [citizenId], references: [id])
+  category     ComplaintCategory     @relation(fields: [categoryId], references: [id])
+  locality     Locality              @relation(fields: [localityId], references: [id])
+  assignedTo   User?                 @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  department   Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  attachments  ComplaintAttachment[]
+  events       ComplaintEvent[]
+  appointments Appointment[]
+
+  @@index([status])
+  @@index([citizenId, createdAt])
+  @@index([localityId])
+  @@index([categoryId])
+  @@index([assignedToId, status])
+  @@index([createdAt])
+}
+
+model ComplaintAttachment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  complaintId String   @db.Uuid
+  fileId      String   @unique @db.Uuid
+  /// Attachments added by staff can be kept internal (hidden from the citizen).
+  isInternal  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  complaint Complaint  @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+}
+
+/// Every change to a complaint is appended here. Public events form the
+/// citizen's timeline; internal notes are visible to authorised staff only.
+model ComplaintEvent {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  complaintId String             @db.Uuid
+  type        ComplaintEventType
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus?
+  message     String?
+  isPublic    Boolean            @default(true)
+  actorId     String?            @db.Uuid
+  metadata    Json?
+  createdAt   DateTime           @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([complaintId, createdAt])
+}
+
+// ─── Files ───────────────────────────────────────────────────────────────────
+
+/// Metadata for every uploaded or generated document. Bytes live in the storage
+/// driver (local disk or object storage) and are only served through the API
+/// after an access check.
+model StoredFile {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  ownerId      String?     @db.Uuid
+  purpose      FilePurpose
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String      @unique
+  sha256       String
+  createdAt    DateTime    @default(now())
+
+  owner               User?                   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  complaintAttachment ComplaintAttachment?
+  studentResumes      StudentProfile[]        @relation("StudentResume")
+  applicationResumes  InternshipApplication[] @relation("ApplicationResume")
+  certificate         Certificate?            @relation("CertificateFile")
+  announcements       Announcement[]          @relation("AnnouncementImage")
+
+  @@index([ownerId])
+}
+
+// ─── Internships ─────────────────────────────────────────────────────────────
+
+/// An internship opportunity published by the office.
+model Internship {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  code                String           @unique
+  title               String
+  department          String
+  description         String
+  responsibilities    String[]         @default([])
+  eligibility         String
+  skillsRequired      String[]         @default([])
+  location            String
+  mode                WorkMode         @default(ONSITE)
+  durationWeeks       Int
+  /// Monthly stipend in INR. Null means unpaid.
+  stipend             Int?
+  openings            Int              @default(1)
+  startDate           DateTime?
+  applicationDeadline DateTime
+  status              InternshipStatus @default(DRAFT)
+  createdById         String           @db.Uuid
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  createdBy    User                    @relation("InternshipCreatedBy", fields: [createdById], references: [id])
+  applications InternshipApplication[]
+
+  @@index([status, applicationDeadline])
+}
+
+/// A student's application to one internship opportunity.
+model InternshipApplication {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  /// Human-readable reference, e.g. APP-2026-00042.
+  referenceNo  String            @unique
+  internshipId String            @db.Uuid
+  studentId    String            @db.Uuid
+  coverLetter  String?
+  resumeFileId String?           @db.Uuid
+  status       ApplicationStatus @default(APPLIED)
+  /// Internal note from the reviewer; not shown to the student.
+  reviewerNote String?
+  reviewedById String?           @db.Uuid
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  internship  Internship         @relation(fields: [internshipId], references: [id])
+  student     User               @relation("ApplicationStudent", fields: [studentId], references: [id])
+  reviewedBy  User?              @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  resumeFile  StoredFile?        @relation("ApplicationResume", fields: [resumeFileId], references: [id], onDelete: SetNull)
+  events      ApplicationEvent[]
+  placement   Placement?
+  certificate Certificate?
+
+  @@unique([internshipId, studentId])
+  @@index([status])
+  @@index([studentId])
+}
+
+model ApplicationEvent {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  applicationId String             @db.Uuid
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus?
+  message       String?
+  isPublic      Boolean            @default(true)
+  actorId       String?            @db.Uuid
+  createdAt     DateTime           @default(now())
+
+  application InternshipApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User?                 @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+}
+
+/// A confirmed (or offered) placement that follows a SELECTED application.
+model Placement {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  applicationId     String          @unique @db.Uuid
+  status            PlacementStatus @default(OFFERED)
+  joiningDate       DateTime
+  endDate           DateTime?
+  mentorName        String?
+  reportingLocation String?
+  offerNote         String?
+  respondedAt       DateTime?
+  completedAt       DateTime?
+  performanceNote   String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  application InternshipApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  /// e.g. CERT-2026-00008
+  certificateNo    String    @unique
+  /// Short public code printed on the certificate for verification.
+  verificationCode String    @unique
+  applicationId    String    @unique @db.Uuid
+  issuedById       String    @db.Uuid
+  fileId           String?   @unique @db.Uuid
+  issuedAt         DateTime  @default(now())
+  revokedAt        DateTime?
+
+  application InternshipApplication @relation(fields: [applicationId], references: [id])
+  issuedBy    User                  @relation("CertificateIssuedBy", fields: [issuedById], references: [id])
+  file        StoredFile?           @relation("CertificateFile", fields: [fileId], references: [id], onDelete: SetNull)
+}
+
+// ─── Public information ──────────────────────────────────────────────────────
+
+model Scheme {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  slug               String        @unique
+  title              String
+  summary            String
+  description        String
+  category           String
+  level              SchemeLevel
+  department         String
+  eligibility        String[]      @default([])
+  documentsRequired  String[]      @default([])
+  applicationProcess String
+  officialUrl        String?
+  /// Optional Hindi / Marathi versions: { "hi": { "title": ..., ... }, "mr": { ... } }
+  translations       Json?
+  status             ContentStatus @default(DRAFT)
+  lastVerifiedAt     DateTime?
+  verifiedById       String?       @db.Uuid
+  createdById        String        @db.Uuid
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  verifiedBy User? @relation("SchemeVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdBy  User  @relation("SchemeCreatedBy", fields: [createdById], references: [id])
+
+  @@index([status, category])
+}
+
+model Announcement {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  type         AnnouncementType @default(GENERAL)
+  title        String
+  body         String
+  translations Json?
+  audience     Audience         @default(ALL)
+  localityId   String?          @db.Uuid
+  imageFileId  String?          @db.Uuid
+  isPinned     Boolean          @default(false)
+  sendPush     Boolean          @default(true)
+  status       ContentStatus    @default(DRAFT)
+  createdById  String           @db.Uuid
+  approvedById String?          @db.Uuid
+  publishedAt  DateTime?
+  expiresAt    DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  locality   Locality?   @relation(fields: [localityId], references: [id], onDelete: SetNull)
+  image      StoredFile? @relation("AnnouncementImage", fields: [imageFileId], references: [id], onDelete: SetNull)
+  createdBy  User        @relation("AnnouncementCreatedBy", fields: [createdById], references: [id])
+  approvedBy User?       @relation("AnnouncementApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+}
+
+model Event {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  title            String
+  description      String
+  translations     Json?
+  type             EventType
+  venue            String
+  localityId       String?     @db.Uuid
+  startsAt         DateTime
+  endsAt           DateTime?
+  capacity         Int?
+  registrationOpen Boolean     @default(true)
+  status           EventStatus @default(DRAFT)
+  createdById      String      @db.Uuid
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  locality      Locality?           @relation(fields: [localityId], references: [id], onDelete: SetNull)
+  createdBy     User                @relation("EventCreatedBy", fields: [createdById], references: [id])
+  registrations EventRegistration[]
+
+  @@index([status, startsAt])
+}
+
+model EventRegistration {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  eventId   String             @db.Uuid
+  userId    String             @db.Uuid
+  attendees Int                @default(1)
+  status    RegistrationStatus @default(REGISTERED)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+// ─── Appointments ────────────────────────────────────────────────────────────
+
+/// Office hours published by staff that citizens may pick from.
+model AppointmentSlot {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  startsAt  DateTime
+  endsAt    DateTime
+  capacity  Int      @default(4)
+  location  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  appointments Appointment[]
+
+  @@index([startsAt])
+}
+
+/// An appointment stays a request until authorised staff confirm it.
+model Appointment {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  /// e.g. APT-2026-00017
+  referenceNo        String            @unique
+  citizenId          String            @db.Uuid
+  reason             AppointmentReason
+  purpose            String
+  preferredDate      DateTime          @db.Date
+  slotId             String?           @db.Uuid
+  peopleCount        Int               @default(1)
+  relatedComplaintId String?           @db.Uuid
+  status             AppointmentStatus @default(REQUESTED)
+  scheduledAt        DateTime?
+  location           String?
+  /// Message shown to the citizen (confirmation details, reason for rescheduling).
+  officeNote         String?
+  internalNote       String?
+  handledById        String?           @db.Uuid
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  citizen          User             @relation("AppointmentCitizen", fields: [citizenId], references: [id])
+  slot             AppointmentSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  relatedComplaint Complaint?       @relation(fields: [relatedComplaintId], references: [id], onDelete: SetNull)
+  handledBy        User?            @relation("AppointmentHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, preferredDate])
+  @@index([citizenId])
+}
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  /// Deep-link payload for the app, e.g. { "complaintId": "..." }
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ─── Governance ──────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  summary    String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+/// Atomic counters for human-readable reference numbers (one row per prefix and year).
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/// Office-level configuration editable from the dashboard (MLA name, helpline, etc.).
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+}

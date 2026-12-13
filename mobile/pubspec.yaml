@@ -1,0 +1,51 @@
+name: jan_sampark
+description: >-
+  Jan Sampark — MLA Public Connect & Student Internship Management.
+  Citizen and student app. Platform developed by NKSKILLEDGE Private Limited.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State and navigation
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  # Network and storage
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.3
+
+  # Device features
+  image_picker: ^1.1.2
+  # A range rather than a caret: the 8.x and 10.x lines share the
+  # pickFiles API used here, and newer Flutter SDKs need the newer line.
+  file_picker: ">=8.1.4 <11.0.0"
+  url_launcher: ^6.3.1
+
+  # Formatting and type
+  # flutter_localizations pins intl to one exact version per Flutter SDK,
+  # so any caret here could conflict with the installed SDK. `any` lets pub
+  # take the pinned one.
+  intl: any
+  google_fonts: ^6.2.1
+
+  # Push notifications (optional at runtime, see README)
+  firebase_core: ^3.8.1
+  firebase_messaging: ^15.1.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,244 @@
+@import 'tailwindcss';
+
+/*
+ * Jan Sampark office dashboard — design tokens.
+ * Graphite neutral ramp, one ink-blue accent, status colours from one palette.
+ * Spacing sits on Tailwind's 4px grid; radii nest (outer = inner + padding).
+ */
+@theme {
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Type scale: dense but calm */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2rem;
+  --text-4xl--line-height: 2.5rem;
+
+  /* Surfaces */
+  --color-page: #fafafa;
+  --color-card: #ffffff;
+  --color-raised: #f4f4f5;
+  --color-sunken: #ececee;
+
+  /* Text roles */
+  --color-ink: #171717;
+  --color-ink-2: #525252;
+  --color-ink-3: #737373;
+  --color-ink-4: #a3a3a3;
+
+  /* Hairlines */
+  --color-line: #e5e5e5;
+  --color-line-2: #d4d4d4;
+
+  /* Accent: ink blue, the colour of the office stamp */
+  --color-accent: #2f4bb8;
+  --color-accent-hover: #263e9a;
+  --color-accent-soft: #eef1fb;
+  --color-accent-line: #c7d0f0;
+
+  /* Semantic */
+  --color-positive: #16a34a;
+  --color-positive-ink: #15803d;
+  --color-negative: #dc2626;
+  --color-negative-ink: #b91c1c;
+  --color-negative-soft: #fef2f2;
+  --color-warning: #d29922;
+  --color-warning-ink: #8a6100;
+  --color-warning-soft: #fdf7e7;
+
+  /* Status palette (dot + label, never colour alone) */
+  --color-st-new: #a1a1aa;
+  --color-st-review: #d29922;
+  --color-st-assigned: #2f4bb8;
+  --color-st-progress: #0f8b8d;
+  --color-st-done: #16a34a;
+  --color-st-closed: #525252;
+  --color-st-rejected: #dc2626;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  --ease-std: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-breathe: breathe 1.4s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-page text-ink font-sans text-base antialiased;
+    font-feature-settings: 'kern';
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+  }
+  dialog::backdrop {
+    background: rgba(23, 23, 23, 0.32);
+  }
+  dialog[open] {
+    animation: var(--animate-pop);
+  }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Form controls share one height, radius and hairline. */
+  .control {
+    @apply h-9 w-full rounded-md border border-line-2 bg-card px-3 text-base text-ink transition-[border-color,box-shadow] placeholder:text-ink-4;
+  }
+  .control:hover {
+    border-color: #c4c4c4;
+  }
+  .control:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--color-negative);
+  }
+  .control[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px var(--color-negative-soft);
+  }
+  .control:disabled {
+    @apply bg-raised text-ink-3;
+  }
+  select.control {
+    @apply appearance-none pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  textarea.control {
+    @apply h-auto py-2 leading-5;
+  }
+
+  /* Dense, calm tables */
+  .table-base {
+    @apply w-full border-separate border-spacing-0 text-base;
+  }
+  .table-base th {
+    @apply h-9 border-b border-line bg-card px-3 text-left text-sm font-normal whitespace-nowrap text-ink-3;
+  }
+  .table-base td {
+    @apply h-12 border-b border-line px-3 align-middle;
+  }
+  .table-base th:first-child,
+  .table-base td:first-child {
+    @apply pl-4;
+  }
+  .table-base th:last-child,
+  .table-base td:last-child {
+    @apply pr-4;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table-base tbody tr.row-link {
+    @apply cursor-pointer transition-colors;
+  }
+  .table-base tbody tr.row-link:hover td {
+    @apply bg-[#fafafa];
+  }
+
+  .skeleton {
+    @apply animate-breathe rounded-sm bg-raised;
+  }
+}

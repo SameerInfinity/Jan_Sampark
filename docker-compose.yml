@@ -1,0 +1,67 @@
+# Jan Sampark — local development infrastructure
+# Developed by NKSKILLEDGE Private Limited
+#
+#   docker compose up -d              -> PostgreSQL only (for local development)
+#   docker compose --profile full up  -> PostgreSQL + API + Admin dashboard
+
+name: jan-sampark
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: jansampark-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jansampark
+      POSTGRES_PASSWORD: jansampark_dev
+      POSTGRES_DB: jansampark
+      TZ: Asia/Kolkata
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jansampark -d jansampark"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: ["full"]
+    build: ./backend
+    container_name: jansampark-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://jansampark:jansampark_dev@postgres:5432/jansampark
+      JWT_ACCESS_SECRET: change-me-access-secret-at-least-32-characters
+      JWT_REFRESH_SECRET: change-me-refresh-secret-at-least-32-characters
+      OTP_PEPPER: change-me-otp-pepper-at-least-32-characters
+      OTP_DEV_MODE: "true"
+      # Loads the demo constituency, staff and citizens into an empty database.
+      SEED_DEMO_DATA: "true"
+      PUBLIC_API_URL: http://localhost:4000
+      CORS_ORIGINS: http://localhost:8080
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/app/storage
+
+  admin:
+    profiles: ["full"]
+    build:
+      context: ./admin
+      args:
+        VITE_API_URL: http://localhost:4000
+    container_name: jansampark-admin
+    depends_on: [api]
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  uploads:
